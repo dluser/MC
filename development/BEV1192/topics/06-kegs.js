@@ -118,13 +118,12 @@
     ],
     tryIt: [
       { title: "Compare keg sizes",
-        lede: "Tap each keg to compare it.",
         goals: [{ id: "all", text: "Explore all four sizes" }],
         mount(el, ctx) {
           const seen = {};
           const art = svg(null, lineup() + `<rect x="0" y="-190" width="10" height="10" fill="none"/>`, "Interactive keg lineup", { interactive: true });
           const { msg, vis } = Guided.UI.tryLayout(el, art);
-          say(msg, "info", "Pick a keg.", "Tap the marker on top of a keg to compare it.");
+          say(msg, "info", "", "Tap the marker on top of each keg to compare the four sizes.");
           function render(sel) {
             const vb = art.getAttribute("viewBox");
             art.innerHTML = lineup(sel) + `<rect x="0" y="-190" width="10" height="10" fill="none"/>` + SIZES.map((sz) => { const q = P([sz.x, -sz.x, sz.ht * SC + 8]); return hotspot(sz.id, q[0], q[1], `${sz.n}, ${sz.s}`, { r: 14 }); }).join("");
@@ -143,13 +142,12 @@
           render();
         } },
       { title: "Diagnose the foamy keg",
-        lede: "One pilsner pours foamy. Tap the three orange markers to investigate before you fix anything.",
         goals: [{ id: "clues", text: "Check all three clues" }, { id: "call", text: "Make the right call" }],
         mount(el, ctx) {
           const got = {};
           const art = svg(null, bar(true), "Interactive bar: a walk-in cooler with three kegs, a thermometer and a gas panel, and a bar with three taps. The third tap, the pilsner, pours foamy.", { interactive: true, pad: 20 });
           const { msg, side, vis } = Guided.UI.tryLayout(el, art);
-          say(msg, "info", "Service call.", "Nothing else has changed. Check the clues first.");
+          say(msg, "info", "", "The pilsner pours foamy and nothing else has changed. Tap the three orange markers to check the clues before you fix anything.");
           const CL = { temp: ["Cooler temperature", "At temperature", "The cooler reads 38°F, right where it should be."], reg: ["Pilsner's regulator", "Set correctly", "The pilsner's secondary regulator is at its normal setting."], taps: ["Other taps", "Pouring perfectly", "Every other keg on the same gas pours perfectly."] };
           const list = h("div", { class: "clues" }, h("div", { class: "coach-k" }, "Clues checked"));
           const rows = {}; Object.entries(CL).forEach(([k, c]) => { rows[k] = h("div", { class: "clue" }, h("span", { class: "ci", "aria-hidden": "true" }, "?"), h("span", {}, h("b", {}, c[0]), h("span", { class: "cr" }, "Not checked yet"))); list.append(rows[k]); });
@@ -171,20 +169,20 @@
             render(); Guided.UI.pop(vis, art, q[0], q[1], `<b>${c[0]}: ${c[1].toLowerCase()}</b>${c[2]}`, { kind: "ok" });
             say(msg, "ok", `${c[0]}: ${c[1].toLowerCase()}.`, `${3 - Object.keys(got).length ? `${3 - Object.keys(got).length} clue${3 - Object.keys(got).length > 1 ? "s" : ""} to go.` : ""}`);
             ctx.say(c[2]);
-            if (Object.keys(got).length === 3) { ctx.done("clues"); setTimeout(decide, 900); }
+            if (Object.keys(got).length === 3) { ctx.done("clues"); say(msg, "ok", `${c[0]}: ${c[1].toLowerCase()}.`, "All three clues check out. When you're ready, press See your options."); ctx.primary({ label: "See your options", fn: () => { ctx.primary(null); decide(); } }); }
           }
           function decide() {
             Guided.UI.pop(vis, art, 0, 0, null);
             const opts = [["Turn the cooler colder", false, "The cooler is already at temperature."], ["Raise the regulator pressure", false, "The regulator is fine, and so are the other kegs."], ["Suspect the keg's valve seal; send it back", true, "Only this keg foams, so the keg is the problem. A damaged seal bleeds CO₂ into the beer. Don't open it in the field."], ["Open the keg and fix the seal yourself", false, "Kegs shouldn't be serviced in the field."]];
-            const fs = h("fieldset", { class: "choices" }, h("legend", { style: "font-size:13.5px;margin-bottom:4px" }, "All three check out. Your call:"));
+            const fs = h("fieldset", { class: "choices" }, h("legend", { class: "vh" }, "Your call"));
             opts.forEach(([t, ok, why]) => {
               const inp = h("input", { type: "radio", name: "call" });
               const l = h("label", { class: "choice", style: "font-size:13px;padding:5px 9px;min-height:32px" }, inp, h("span", { class: "mark", "aria-hidden": "true" }), h("span", {}, t));
               inp.addEventListener("change", () => { fs.querySelectorAll(".choice").forEach((x) => x.classList.remove("right", "wrong")); l.classList.add(ok ? "right" : "wrong"); if (!ok) { l.classList.remove("shake-no"); void l.offsetWidth; l.classList.add("shake-no"); } say(msg, ok ? "ok" : "bad", ok ? "Right call." : "Not this one.", why); if (ok) ctx.done("call"); });
               fs.append(l);
             });
-            list.classList.add("compact"); side.append(fs);
-            say(msg, "info", "All clues in.", "The pilsner keg is circled. Make your call on the right.");
+            list.remove(); side.append(fs); // the choices take the clue list's place, so the picture doesn't jump
+            say(msg, "info", "", "The pilsner keg is circled. Make your call: what should you do?");
             ctx.refit();
           }
           render();

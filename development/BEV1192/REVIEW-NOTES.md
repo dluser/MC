@@ -1,4 +1,4 @@
-# SME review notes: Draught System Components guided widgets (v5)
+# SME review notes: Draught System Components guided widgets (v7)
 
 All learner-facing content comes from the "Draught System Components" handout (slides and speaker notes). Please confirm the items below.
 
@@ -40,6 +40,10 @@ All learner-facing content comes from the "Draught System Components" handout (s
 
 ## Changed in v5
 - **Safety, "A leak in the cellar":** the symptom tags beside the worker were removed. The info bar above the picture gives the handout's full symptom list for each CO₂ level, and the worker's pose still shows it.
+
+## Changed in v7
+- **Couplers Try it:** the prediction questions were removed. Learners pull the lever, close the cylinder valve (the check valve holds), remove the check valve, then close the cylinder valve again (beer backs up the gas line). The explanations are unchanged.
+- **Gas Safety, "A leak in the cellar":** the door to ventilate now appears only after the CO₂ reaches the deadly level.
 
 ## Assessment
 There are 3–4 practice questions per topic (24 total). They aren't graded. If you want a graded version, the same questions can become H5P Question Sets.

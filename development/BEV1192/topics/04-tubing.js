@@ -32,15 +32,15 @@
   const pipe = (d, col, w, opt = {}) => `<path d="${d}" fill="none" stroke="${I}" stroke-width="${w + 3.4}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"${opt.cls ? ` class="${opt.cls}"` : ""}/>`;
   const empty = (d, w) => `<path d="${d}" fill="none" stroke="#ff7a2e" stroke-width="${w}" stroke-dasharray="2 9" stroke-linecap="round" opacity=".9"/>`;
   const keg2d = (x, y, w, hh) => `<g><rect x="${x}" y="${y + 6}" width="${w}" height="${hh - 6}" rx="${w * 0.16}" fill="#e8f1fc" stroke="${I}" stroke-width="2.4"/><rect x="${x + 4}" y="${y}" width="${w - 8}" height="12" rx="4" fill="#c6dcf5" stroke="${I}" stroke-width="2"/><rect x="${x + w * 0.22}" y="${y + 2}" width="${w * 0.14}" height="7" rx="2" fill="${I}"/><rect x="${x + w * 0.64}" y="${y + 2}" width="${w * 0.14}" height="7" rx="2" fill="${I}"/>${[0.3, 0.72].map((k) => `<rect x="${x - 2}" y="${y + hh * k}" width="${w + 4}" height="6" rx="3" fill="#d6e6f9" stroke="${I}" stroke-width="1.8"/>`).join("")}<rect x="${x + 4}" y="${y + hh - 8}" width="${w - 8}" height="8" rx="3" fill="#c6dcf5" stroke="${I}" stroke-width="1.8"/></g>`;
-  const coupler2d = (cx, y) => `<g><rect x="${cx - 13}" y="${y - 6}" width="26" height="10" rx="3" fill="#dbe7f7" stroke="${I}" stroke-width="2"/><rect x="${cx - 8}" y="${y - 22}" width="16" height="17" rx="3" fill="#eef4fc" stroke="${I}" stroke-width="2"/><path d="M${cx + 8} ${y - 14} l22 -4" stroke="${I}" stroke-width="6" stroke-linecap="round"/><path d="M${cx + 8} ${y - 14} l22 -4" stroke="#3b4660" stroke-width="3" stroke-linecap="round"/></g>`;
+  const coupler2d = (cx, y) => `<g><rect x="${cx - 13}" y="${y - 6}" width="26" height="10" rx="3" fill="#dbe7f7" stroke="${I}" stroke-width="2"/><rect x="${cx - 8}" y="${y - 22}" width="16" height="17" rx="3" fill="#eef4fc" stroke="${I}" stroke-width="2"/><path d="M${cx + 8} ${y - 14} l22 -4" stroke="${I}" stroke-width="6" stroke-linecap="round"/><path d="M${cx + 8} ${y - 14} l22 -4" stroke="#3b4660" stroke-width="3" stroke-linecap="round"/><rect x="${cx - 19}" y="${y - 19}" width="12" height="9" rx="2" fill="#ffab70" stroke="${I}" stroke-width="1.8"/></g>`;
   const cyl2d = (x, y, w, hh, col) => `<g><rect x="${x}" y="${y + 14}" width="${w}" height="${hh - 14}" rx="${w / 2.4}" fill="${col || "#77abe9"}" stroke="${I}" stroke-width="2.2"/><rect x="${x + w * 0.32}" y="${y + 4}" width="${w * 0.36}" height="12" rx="2" fill="#eecb72" stroke="${I}" stroke-width="1.8"/><rect x="${x + w * 0.12}" y="${y - 2}" width="${w * 0.76}" height="7" rx="3" fill="#56637c" stroke="${I}" stroke-width="1.6"/><rect x="${x + w - 2}" y="${y + 2}" width="14" height="12" rx="2" fill="#eef4fc" stroke="${I}" stroke-width="1.6"/><circle cx="${x + w + 18}" cy="${y + 2}" r="8" fill="#fff" stroke="${I}" stroke-width="1.8"/></g>`;
   const faucet2d = (x, y, dir = 1) => `<g><rect x="${x}" y="${y - 7}" width="${30 * dir}" height="14" rx="6" fill="#eef4fc" stroke="${I}" stroke-width="2.2" transform="${dir < 0 ? `translate(${2 * x} 0) scale(-1 1) translate(${-2 * x} 0)` : ""}"/><rect x="${x + 22 * dir - 4}" y="${y + 6}" width="9" height="14" rx="3" fill="#eef4fc" stroke="${I}" stroke-width="2"/><rect x="${x + 10 * dir - 5}" y="${y - 40}" width="10" height="34" rx="4" fill="#ff7a2e" stroke="${I}" stroke-width="2"/></g>`;
   const glass2d = (x, y, gh = 40) => `<path d="M${x} ${y} l26 0 l-3 ${gh} l-20 0 z" fill="#ffcb52" stroke="${I}" stroke-width="2" stroke-linejoin="round"/><path d="M${x} ${y} l26 0 l-1 8 l-24 0z" fill="#fff" stroke="${I}" stroke-width="1.6"/>`;
   const DRAW = {
-    gas: "M108 232 C 108 212 120 200 150 200 L 176 200",            // direct-draw regulator → coupler
+    gas: "M108 232 C 108 216 120 209 142 209 L 178 209",            // direct-draw regulator → coupler
     direct: "M196 222 L196 196 L196 92 L208 92",                   // coupler → up the tower → faucet
     long: "M498 220 L498 96 L790 96 L790 186 L804 186",
-    lgas: "M422 248 C 422 226 440 214 466 214 L 480 214"                // walk-in keg → ceiling → across → down to the bar faucet
+    lgas: "M422 248 C 422 228 436 219 456 219 L 475 219"                // walk-in keg → ceiling → across → down to the bar faucet
   };
   function sideView(st = {}, opt = {}) {
     let s = `<rect x="0" y="0" width="900" height="390" fill="none"/>`;
@@ -91,17 +91,20 @@
     }
     return s;
   }
-  const tubeIcon = (outer, inner, barrier) => `<svg viewBox="0 0 54 34" aria-hidden="true"><ellipse cx="27" cy="17" rx="${outer}" ry="${outer * 0.8}" fill="${barrier ? "#e8f1fc" : "#d6e8fb"}" stroke="#0b3b7a" stroke-width="2"/>${barrier ? `<ellipse cx="27" cy="17" rx="${inner + 3}" ry="${(inner + 3) * 0.8}" fill="#b9cff8" stroke="#2f74d0" stroke-width="1.5"/>` : ""}<ellipse cx="27" cy="17" rx="${inner}" ry="${inner * 0.8}" fill="#fff" stroke="#0b3b7a" stroke-width="1.5"/></svg>`;
+  // a short length of tubing with its open end showing the wall and bore (barrier tubing shows its inner nylon layer)
+  const tubeIcon = (outer, inner, barrier) => { const o = outer / 2, i = inner / 2, body = barrier ? "#f3f6fa" : "#d6e8fb", d = "M5 27 C 13 8, 26 30, 40 15";
+    return `<svg viewBox="0 0 58 34" aria-hidden="true"><path d="${d}" fill="none" stroke="#0b3b7a" stroke-width="${2 * o + 3.5}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${body}" stroke-width="${2 * o}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="1.4" opacity=".9" transform="translate(0 -${(o * 0.45).toFixed(1)})"/>` +
+      `<ellipse cx="44" cy="13" rx="${o + 1.6}" ry="${o + 1.6}" fill="${body}" stroke="#0b3b7a" stroke-width="1.8"/>${barrier ? `<ellipse cx="44" cy="13" rx="${i + 1.6}" ry="${i + 1.6}" fill="#ffab70" stroke="#0b3b7a" stroke-width="1"/>` : ""}<ellipse cx="44" cy="13" rx="${i}" ry="${i}" fill="#16264d"/></svg>`; };
   const lineIcon = (c, clear) => `<svg viewBox="0 0 54 34" aria-hidden="true"><path d="M6 24 C 18 4, 36 30, 48 10" fill="none" stroke="#0b3b7a" stroke-width="10" stroke-linecap="round"/><path d="M6 24 C 18 4, 36 30, 48 10" fill="none" stroke="${c}" stroke-width="6.5" stroke-linecap="round" ${clear ? 'stroke-opacity=".9"' : ""}/></svg>`;
   const TOK = { gas: { id: "g", label: "5/16\" colored vinyl", icon: tubeIcon(14, 8) }, thin: { id: "b", label: "3/16\" vinyl", icon: tubeIcon(10, 4.5) }, nyl: { id: "n", label: "Polyethylene, nylon barrier", icon: tubeIcon(14, 7, true) } };
   const TRY = {
-    direct: { title: "Direct draw: run the tubing", lede: "Drag the right tube onto each dashed run in the kegerator. One tube doesn't belong here.",
+    direct: { title: "Direct draw: run the tubing",
       vb: [0, 10, 330, 372], alt: "Side view of a cut-away direct-draw kegerator: CO2 cylinder, keg, tower and faucet. Two empty runs are marked by dashed orange lines: the gas line from the regulator to the coupler, and the short beer line from the coupler up the tower to the faucet.",
       zones: [{ id: "gas", label: "Gas line", box: [96, 186, 86, 54], cls: "zl-left" }, { id: "direct", label: "Kegerator beer line", box: [184, 80, 30, 134], cls: "zl-right" }],
       tokens: [{ ...TOK.gas, zone: "gas" }, { ...TOK.thin, zone: "direct" }, { ...TOK.nyl, zone: null }],
       fb: { gas: "Gas runs from the regulator to the coupler in 5/16\" vinyl.", direct: "In direct draw the keg is right under the faucet, so a short 3/16\" vinyl line is common." },
       done: ["Direct draw done", "Nylon-barrier polyethylene stays in the tray: it's built for long-draw runs."] },
-    long: { title: "Long draw: run the tubing", lede: "Now the long-draw system. Drag the right tube onto each dashed run. One tube doesn't belong here.",
+    long: { title: "Long draw: run the tubing",
       vb: [356, 10, 544, 372], alt: "Side view of a long-draw system: a CO2 cylinder and keg in a walk-in cooler, a wall, and a bar faucet far away. Two empty runs are marked by dashed orange lines: the gas line in the walk-in, and the long beer line up to the ceiling, across and down to the bar faucet.",
       zones: [{ id: "lgas", label: "Walk-in gas line", box: [412, 202, 76, 52], cls: "zl-top" }, { id: "long", label: "Long-draw beer line", box: [520, 84, 280, 26], cls: "zl-bottom" }],
       tokens: [{ ...TOK.gas, zone: "lgas" }, { ...TOK.thin, zone: null }, { ...TOK.nyl, zone: "long" }],
@@ -109,11 +112,11 @@
       done: ["Long draw done", "3/16\" vinyl stays in the tray: it's the short direct-draw beer line."] } };
   function tubeTry(k) {
     const T = TRY[k], opt = { only: k, lgasRun: k === "long" };
-    return { title: T.title, lede: T.lede, goals: [{ id: k, text: "Place both tubes" }],
+    return { title: T.title, goals: [{ id: k, text: "Place both tubes" }],
       mount(el, ctx) {
         const st = {};
         const art = svg(T.vb, sideView(st, opt), T.alt, { interactive: true });
-        const board = dnd({ art, trayLabel: "Tubing", say: ctx.say, hideFilled: true, intro: ["Two empty runs", "The dashed orange lines need tubing. Drag a tube onto each run."],
+        const board = dnd({ art, trayLabel: "Tubes", say: ctx.say, hideFilled: true, intro: ["", "Drag each tube onto a dashed orange line in the picture (or tap a tube, then tap a line). One tube doesn't belong."],
           zones: T.zones, tokens: T.tokens,
           onResult(t, z, ok) {
             const msg = board._msg;
@@ -189,13 +192,12 @@
       tubeTry("direct"),
       tubeTry("long"),
       { title: "Color-code the gas lines",
-        lede: "Drag each colored line to the cylinder whose gas it carries.",
         goals: [{ id: "colors", text: "Connect all three lines" }],
         mount(el, ctx) {
           const st = {};
           const art = svg(null, tanks(st), "Three cylinders with empty gas-line runs", { interactive: true });
-          const board = dnd({ art, trayLabel: "Gas lines", say: ctx.say, hideFilled: true, intro: ["Match the code.", "Each blend gets its own line color. Drag each line to its cylinder."],
-            zones: MIX.map((m, i) => ({ id: m.id, label: m.n, world: hosePts(i * 110) })),
+          const board = dnd({ art, trayLabel: "Gas lines", say: ctx.say, hideFilled: true, intro: ["", "Drag each gas line onto the cylinder whose gas it carries (or tap a line, then tap a cylinder)."],
+            zones: MIX.map((m, i) => ({ id: m.id, label: m.n, world: hosePts(i * 110), cls: "nolabel" })),
             tokens: [{ id: "clear", label: "Clear line", icon: lineIcon("#eef6ff", true), zone: "co2" }, { id: "blue", label: "Blue line", icon: lineIcon("#3b82e6"), zone: "fifty" }, { id: "red", label: "Red line", icon: lineIcon("#e15a4f"), zone: "seventy" }],
             onResult(t, z, ok) {
               const msg = board._msg;

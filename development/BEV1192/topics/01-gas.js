@@ -108,17 +108,18 @@
     ],
     tryIt: [{
       title: "Pour a pint",
-      lede: "Tap the orange markers on the system itself.",
       goals: [{ id: "gas", text: "Open the gas" }, { id: "pour", text: "Pour a pint" }, { id: "stop", text: "Cut the gas mid-pour" }],
       mount(el, ctx) {
-        let gas = false, tap = false, fill = 0, raf = 0, timer = 0;
+        // one step at a time: only the marker for the next action is shown, so the sequence can't be broken
+        // stage 0 open gas → 1 pull tap → 2 pouring (wait for a full glass) → 3 cut the gas mid-pour → 4 done
+        let stage = 0, gas = false, tap = false, fill = 0, raf = 0, timer = 0;
         const V = P([-2, 60, 178]), T = P([340, 60, 192]);
         const art = svg(null, system({}) +
-          hotspot("valve", V[0], V[1], "Gas shut-off on the regulator. Toggle to open or close the gas.", { hint: "Open the gas", hx: -150 }) +
-          hotspot("tap", T[0], T[1], "Faucet tap handle. Toggle to pour.", { hint: "Pull the tap", off: true }), "Interactive draught system", { interactive: true });
+          hotspot("valve", V[0], V[1], "Gas shut-off on the regulator.", { hint: "Open the gas", hx: -150 }) +
+          hotspot("tap", T[0], T[1], "Faucet tap handle.", { hint: "Pull the tap", off: true }), "Interactive draught system: CO2 cylinder and regulator, keg, and a faucet over a glass.", { interactive: true });
         const { msg } = Guided.UI.tryLayout(el, art, { legend: `<span><i style="background:#18a0fb"></i>Gas</span><span><i style="background:#f6a724"></i>Beer</span>` });
         const $ = (s) => art.querySelector(s);
-        const hint = (id, txt) => { const g = $(`.hs[data-hs="${id}"] .hs-hint`); if (g) { g.style.display = txt ? "" : "none"; if (txt) { g.querySelector("text").textContent = txt; g.querySelector("rect").setAttribute("width", txt.length * 7.4 + 18); } } };
+        const hint = (id, txt) => { const g = $(`.hs[data-hs="${id}"] .hs-hint`); if (g && txt) { g.querySelector("text").textContent = txt; g.querySelector("rect").setAttribute("width", txt.length * 7.4 + 18); } };
         function draw() {
           const pouring = gas && tap;
           $("#reg-valve").innerHTML = shutoff(gas);
@@ -126,28 +127,34 @@
           ["#f-beer", "#f-tube"].forEach((id) => { $(id).setAttribute("opacity", pouring ? 1 : 0); $(id).classList.toggle("run", pouring); });
           $("#stream").setAttribute("opacity", pouring ? 1 : 0);
           $("#faucet").innerHTML = parts.faucet([316, 60, 150], { handle: tap ? 0.5 : 0 });
-          setHot(art, "tap", gas || tap);
-          hint("valve", !gas ? "Open the gas" : tap && !ctx.isDone("stop") && ctx.isDone("pour") ? "Now cut the gas" : null);
-          hint("tap", gas && !tap ? "Pull the tap" : null);
-          if (!gas && !tap) say(msg, "info", "No pressure yet", "The gas is off. Open the gas shut-off on the regulator.");
-          else if (gas && !tap) say(msg, "info", "Pressurized and holding", "Gas pressure is on the keg, and beer fills the line. Nothing moves until the tap opens.");
-          else if (pouring) say(msg, "ok", "Pouring", "Pressure in the keg is higher than at the open faucet. That differential pushes the beer to the glass.");
-          else say(msg, "warn", "The pour dies", "With no gas pushing, there's no pressure differential, so the beer stops.");
+          setHot(art, "valve", stage === 0 || stage === 3); hint("valve", stage === 0 ? "Open the gas" : "Cut the gas");
+          setHot(art, "tap", stage === 1);
+          if (stage === 0) say(msg, "info", "", "Open the gas: tap the shut-off on the regulator.");
+          else if (stage === 1) say(msg, "info", "", "Gas pressure is on the keg and beer fills the line, but nothing moves yet. Pull the tap.");
+          else if (stage === 2) say(msg, "ok", "Pouring.", "Pressure in the keg is higher than at the open faucet. That difference pushes the beer to the glass. Let the glass fill.");
+          else if (stage === 3) say(msg, "info", "", "Pint poured. While it's still pouring, cut the gas at the regulator.");
+          else say(msg, "warn", "The pour dies.", "With no gas pushing, there's no pressure difference, so the beer stops. All goals done.");
         }
         function loop() {
           if (gas && tap) {
             fill += 0.012;
-            if (fill >= 1) { fill = 1; if (!ctx.isDone("pour")) { ctx.done("pour"); home(art, 700); } }
+            if (fill >= 1) {
+              fill = 1;
+              if (stage === 2) { stage = 3; ctx.done("pour"); draw(); }
+              clearTimeout(timer); timer = setTimeout(() => { if (gas && tap) { fill = 0; $("#glass").innerHTML = parts.glass([360, 60, 60], { fill }); ctx.say("Fresh glass."); } }, 1100);
+            }
             $("#glass").innerHTML = parts.glass([360, 60, 60], { fill });
-            if (fill >= 1) { clearTimeout(timer); timer = setTimeout(() => { fill = 0; $("#glass").innerHTML = parts.glass([360, 60, 60], { fill }); ctx.say("Fresh glass."); draw(); }, 1100); }
           }
           raf = requestAnimationFrame(loop);
         }
         bindHotspots(art, {
-          valve() { gas = !gas; if (gas) { ctx.done("gas"); setTimeout(() => home(art, 700), 400); } if (!gas && tap) ctx.done("stop"); ctx.say(gas ? "Gas opened." : "Gas closed."); draw(); },
-          tap() { tap = !tap; ctx.say(tap ? "Tap pulled." : "Tap closed."); if (tap) zoomTo(art, "#faucet", 140, 700); else home(art, 600); draw(); }
+          valve() {
+            if (stage === 0) { gas = true; stage = 1; ctx.done("gas"); ctx.say("Gas opened."); }
+            else if (stage === 3) { gas = false; stage = 4; ctx.done("stop"); ctx.say("Gas cut."); }
+            draw();
+          },
+          tap() { if (stage !== 1) return; tap = true; stage = 2; ctx.say("Tap pulled."); draw(); }
         });
-        art.addEventListener("framed", () => zoomTo(art, "#reg-valve", 120, 0));
         draw(); loop();
         return () => { cancelAnimationFrame(raf); clearTimeout(timer); };
       }

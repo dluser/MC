@@ -265,14 +265,13 @@
     ],
     tryIt: [
       { title: "Store the spare cylinder",
-        lede: "The spare cylinder just arrived in the delivery van. Drag it into a room. Tap it to tip it over or stand it up.",
         goals: [{ id: "safe", text: "Find a safe spot" }, { id: "heat", text: "See what heat does" }, { id: "side", text: "Lay it on its side" }],
         mount(el, ctx) {
           let at = "van", up = true, moved = false;
           const art = svg(null, storage(at, up, { live: true }), "Interactive floor plan. The spare CO2 cylinder can be dragged between the four areas.", { interactive: true });
           const { vis, msg } = Guided.UI.tryLayout(el, art);
           const hud = h("div", { class: "hud", html: gaugeSvg(ZONES.van.p) + "<span>Pressure<br>Danger</span>" }); vis.append(hud);
-          say(msg, "warn", "Just delivered, in a hot van", "Drag the cylinder out of the van and into the room where it should be stored.");
+          say(msg, "warn", "", "The spare cylinder is sitting in a hot delivery van. Drag it to the room where it should be stored. Tap it to tip it over or stand it up.");
           const centre = (k) => { const c = tankPos(k); return P([c[0], c[1], c[2]]); };
           function nearest(X, Y) { // screen (svg) point on the floor → world x,y → room containing it, else the closest room
             const wx = (X / 0.866 + 2 * Y) / 2, wy = (2 * Y - X / 0.866) / 2;
@@ -328,7 +327,6 @@
           render(false);
         } },
       { title: "A leak in the cellar",
-        lede: "Tap the leaking valve to let CO₂ build up, and watch what happens to the worker. Then open the door.",
         goals: [{ id: "dizzy", text: "Reach the dizziness level" }, { id: "deadly", text: "Reach the deadly level" }, { id: "vent", text: "Ventilate the cellar" }],
         mount(el, ctx) {
           let lv = 0, door = false;
@@ -340,14 +338,16 @@
             art.innerHTML = cellar(lv, door, { noPills: true });
             if (vb && !first) art.setAttribute("viewBox", vb);
             const v = P([22, 40, 116]), d = P([205, -1, 60]);
-            art.insertAdjacentHTML("beforeend", hotspot("leak", v[0], v[1], "Leaking cylinder valve. Tap to let more CO2 leak.", { r: 15, hint: lv < 5 ? "Let it leak" : null, hx: -120 }) + hotspot("door", d[0], d[1], "Cellar door. Tap to open it and ventilate.", { r: 16, off: lv < 3 && !door, hint: lv >= 3 && !door ? "Open the door" : null }));
-            if (lv >= 5) art.querySelector('.hs[data-hs="leak"]').classList.add("off");
+            art.insertAdjacentHTML("beforeend", hotspot("leak", v[0], v[1], "Leaking cylinder valve. Tap to let more CO2 leak.", { r: 15, hint: lv < 5 ? "Let it leak" : null, hx: -120 }) + hotspot("door", d[0], d[1], "Cellar door. Tap to open it and ventilate.", { r: 16, off: lv < 5 || door, hint: lv >= 5 && !door ? "Open the door" : null }));
+            if (lv >= 5 || door) art.querySelector('.hs[data-hs="leak"]').classList.add("off");
             bindHotspots(art, {
-              leak() { lv = Math.min(5, lv + 1); door = false; if (lv === 3) ctx.done("dizzy"); if (lv === 5) ctx.done("deadly"); ctx.say(`CO₂ now ${LEVELS[lv].v}. ${LEVELS[lv].sx}`); render(); art.querySelector('.hs:not(.off)')?.focus(); },
-              door() { door = true; const was = lv; lv = 0; if (was >= 3) ctx.done("vent"); ctx.say("Door open. Fresh air is clearing the CO₂."); render(); }
+              leak() { if (lv >= 5 || door) return; lv = Math.min(5, lv + 1); if (lv === 3) ctx.done("dizzy"); if (lv === 5) ctx.done("deadly"); ctx.say(`CO₂ now ${LEVELS[lv].v}. ${LEVELS[lv].sx}`); render(); art.querySelector('.hs:not(.off)')?.focus(); },
+              door() { if (lv < 5 || door) return; door = true; lv = 0; ctx.done("vent"); ctx.say("Door open. Fresh air is clearing the CO₂."); render(); }
             });
             const L = LEVELS[lv];
-            say(msg, door ? "ok" : lv === 0 ? "info" : lv < 3 ? "warn" : "bad", door ? "Door open: fresh air is clearing the CO₂" : `${L.v} CO₂ · ${L.sev}`, door ? "In a real leak: leave, ventilate, and don't re-enter until it's safe." : L.sx);
+            if (door) say(msg, "ok", "Door open: fresh air is clearing the CO₂.", "In a real leak: leave, ventilate, and don't re-enter until it's safe. All goals done.");
+            else if (lv === 0) say(msg, "info", "", "Tap the leaking valve to let CO₂ build up, and watch what happens to the worker.");
+            else say(msg, lv < 3 ? "warn" : "bad", `${L.v} CO₂ · ${L.sev}.`, L.sx + (lv < 5 ? " Tap the valve again." : " Now open the door to ventilate."));
             first = false;
           }
           // frame on the widest state first, then show normal air

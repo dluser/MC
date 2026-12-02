@@ -100,7 +100,6 @@
     ],
     tryIt: [{
       title: "Balance a three-beer system",
-      lede: "Drag an orange knob up or down, or click it and use the arrow keys. Set the primary first.",
       goals: [{ id: "p", text: "Primary 35 psi" }, ...PRODUCTS.map((p) => ({ id: p.id, text: `${p.short} ${p.t} psi` }))],
       mount(el, ctx) {
         const V = { primary: 20, ale: 0, pils: 0, wheat: 0 };
@@ -114,32 +113,34 @@
           let all = p === 35, cap = false;
           if (p === 35) ctx.done("p");
           PRODUCTS.forEach((pr) => { const a = Math.min(V[pr.id], p), c = V[pr.id] > p; $(`#g-${pr.id}`).innerHTML = secondary(pr.y, a); if (a === pr.t && !c && p === 35) ctx.done(pr.id); if (a !== pr.t || c) all = false; if (c) cap = true; });
-          art.querySelectorAll(".knobctl").forEach((k) => { const v = V[k.dataset.k]; k.setAttribute("aria-valuenow", v); k.setAttribute("aria-valuetext", `${v} psi`); });
+          // secondaries work only while the primary reads exactly 35 psi: move the primary off 35 and they lock again
+          const open = p === 35;
+          art.querySelectorAll(".knobctl").forEach((k) => { const v = V[k.dataset.k], lock = k.dataset.k !== "primary" && !open; k.classList.toggle("locked", lock); k.setAttribute("tabindex", lock ? "-1" : "0"); k.setAttribute("aria-disabled", lock ? "true" : "false"); k.setAttribute("aria-valuenow", v); k.setAttribute("aria-valuetext", `${v} psi`); });
           table.innerHTML = [["Primary", p, 35, false], ...PRODUCTS.map((pr) => [pr.short, Math.min(V[pr.id], p), pr.t, V[pr.id] > p])].map(([n, a, t, c]) => `<div class="rrow ${a === t && !c ? "ok" : c ? "cap" : ""}"><span>${n}</span><b>${a} <small>/ ${t} psi</small></b></div>`).join("");
           if (all) say(msg, "ok", "System balanced", "One 35 psi primary feeds three secondaries, each at its beer's pressure.");
-          else if (cap) say(msg, "warn", "A secondary can only reduce pressure", "It can't deliver more than the primary supplies.");
-          else say(msg, "info", p === 35 ? "Supply set" : "Start with the primary", p === 35 ? "Now dial each secondary to its beer's target." : "Drag the primary regulator's knob to 35 psi.");
+          else if (p !== 35 && ctx.isDone("p")) say(msg, "warn", "Secondaries locked.", (cap ? "A secondary can only reduce pressure, so it can't deliver more than the primary supplies. " : "") + "Set the primary back to 35 psi to adjust the secondaries.");
+          else if (p !== 35) say(msg, "info", "", "Drag the primary regulator's orange knob up to 35 psi (or click it and use the arrow keys). The secondaries unlock at 35 psi.");
+          else say(msg, "info", "", "Supply set. Now drag each secondary's knob to its beer's target pressure.");
         }
         art.querySelectorAll(".knobctl").forEach((k) => {
           const id = k.dataset.k; let y0 = null, v0 = 0;
           const set = (v) => { V[id] = Math.max(0, Math.min(60, Math.round(v))); draw(); };
-          k.addEventListener("pointerdown", (e) => { y0 = e.clientY; v0 = V[id]; k.setPointerCapture(e.pointerId); e.preventDefault(); k.focus({ preventScroll: true }); });
+          k.addEventListener("pointerdown", (e) => { if (k.classList.contains("locked")) return; y0 = e.clientY; v0 = V[id]; k.setPointerCapture(e.pointerId); e.preventDefault(); k.focus({ preventScroll: true }); });
           k.addEventListener("pointermove", (e) => { if (y0 == null) return; set(v0 + (y0 - e.clientY) / 4); });
           const up = () => { if (y0 != null) ctx.say(`${id === "primary" ? "Primary" : PRODUCTS.find((p) => p.id === id).short} at ${V[id]} psi`); y0 = null; };
           k.addEventListener("pointerup", up); k.addEventListener("pointercancel", up);
-          k.addEventListener("wheel", (e) => { e.preventDefault(); set(V[id] + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
-          k.addEventListener("keydown", (e) => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key]; if (d) { e.preventDefault(); set(V[id] + d); } if (e.key === "Home") set(0); if (e.key === "End") set(60); });
+          k.addEventListener("wheel", (e) => { if (k.classList.contains("locked")) return; e.preventDefault(); set(V[id] + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+          k.addEventListener("keydown", (e) => { if (k.classList.contains("locked")) return; const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[e.key]; if (d) { e.preventDefault(); set(V[id] + d); } if (e.key === "Home") set(0); if (e.key === "End") set(60); });
           k.style.touchAction = "none"; k.style.cursor = "ns-resize";
         });
         draw();
       }
     }, {
       title: "Altitude check",
-      lede: "Tap each location to compare how gauge readings change with elevation.",
       goals: [{ id: "sea", text: "Visit sea level" }, { id: "abq", text: "Visit Albuquerque" }],
       mount(el, ctx) {
         const art = svg(null, terrain() + SPOTS.map((sp) => { const q = P(sp.pt); return hotspot("s" + sp.id, q[0], q[1] - 20, `${sp.n}, about ${sp.ft.toLocaleString()} feet`, { r: 16, hint: sp.n }); }).join(""), "Interactive elevation map", { interactive: true });
-        const { msg: card } = Guided.UI.tryLayout(el, art); say(card, "info", "Pick a location", "Tap a marker on the map.");
+        const { msg: card } = Guided.UI.tryLayout(el, art); say(card, "info", "", "Tap a location on the map to see how gauge readings change with elevation.");
         const handlers = {};
         SPOTS.forEach((sp) => { handlers["s" + sp.id] = () => {
           const d = sp.ft / 2000, atm = 14.7 - d;

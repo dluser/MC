@@ -111,66 +111,52 @@
     ],
     tryIt: [{
       title: "Why the check valve matters",
-      lede: "Predict, then watch.",
       goals: [{ id: "tap", text: "Tap the keg" }, { id: "protect", text: "Lose gas, valve in" }, { id: "back", text: "Lose gas, valve out" }],
       mount(el, ctx) {
+        // click-only, one action at a time: 0 pull lever → 1 close gas (check valve in) → 2 remove check valve → 3 close gas (valve out) → 4 done
         const S = { engaged: false, gas: true, check: true };
-        let lever = -1, phase = 0, predicted = null, cvOff = false;
-        const art = svg(null, "", "Interactive coupler on a keg", { interactive: true, pad: 30 });
-        const { msg, side } = Guided.UI.tryLayout(el, art, { legend: `<span><i style="background:#18a0fb"></i>Gas</span><span><i style="background:#f6a724"></i>Beer</span>` });
-        const coach = h("div", { class: "coach" }); side.prepend(coach);
-        const leverPt = () => P([216, 40, lever > 0 ? 160 : 205]);
+        let lever = -1, step = 0, cvOff = false;
+        const art = svg(null, "", "Interactive coupler on a keg, with a CO2 cylinder and regulator", { interactive: true, pad: 30 });
+        const { msg } = Guided.UI.tryLayout(el, art, { legend: `<span><i style="background:#18a0fb"></i>Gas</span><span><i style="background:#f6a724"></i>Beer</span>` });
         function render() {
           const vb = art.getAttribute("viewBox");
-          art.innerHTML = scene(S, lever, cvOff, false, phase > 0);
+          art.innerHTML = scene(S, lever, cvOff, false, step > 0);
           const L = P([212, 40, 166]), V = P([0, 40, 185]), CV = P([160, 66, 163]);
           art.insertAdjacentHTML("beforeend",
-            hotspot("lever", L[0], L[1], "Coupler lever. Pull down to tap the keg.", { r: 15, off: !(phase === 0 && !S.engaged), hint: "Pull the lever" }) +
-            hotspot("valve", V[0], V[1] - 6, "Cylinder valve. Close it to cut the gas.", { r: 14, off: !((phase === 1 || (phase === 2 && !S.check)) && predicted != null && S.gas), hint: "Close the cylinder", hx: -150 }) +
-            hotspot("check", CV[0], CV[1], "Check valve. Remove it.", { r: 13, off: !(phase === 2 && predicted != null && S.check), hint: "Remove the check valve" }));
+            hotspot("lever", L[0], L[1], "Coupler lever. Pull down to tap the keg.", { r: 15, off: step !== 0, hint: "Pull the lever" }) +
+            hotspot("valve", V[0], V[1] - 6, "Cylinder valve. Close it to cut the gas.", { r: 14, off: !(step === 1 || step === 3), hint: "Close the cylinder", hx: -150 }) +
+            hotspot("check", CV[0], CV[1], "Check valve. Remove it.", { r: 13, off: step !== 2, hint: "Remove the check valve" }));
           if (vb && art._home) art.setAttribute("viewBox", vb);
           bindHotspots(art, handlers);
           if (!S.engaged || S.gas || S.check) { const b = art.querySelector("#backfill"); if (b) b.style.strokeDashoffset = 100; }
         }
         const handlers = {
           lever() {
+            if (step !== 0) return; step = -1;
             tween(650, (e) => { lever = -1 + e * 1.12; art.querySelector("#coupler").innerHTML = parts.coupler(C, { lever, check: false }); }, () => {
-              S.engaged = true; render(); ctx.done("tap");
-              say(msg, "ok", "Tapped and pouring", "The probe opens the keg valve. Gas fills the headspace and pushes beer up the down tube and out the beer line.");
-              ctx.primary({ label: "Next situation", fn: () => { phase = 1; predicted = null; ctx.primary(null); renderCoach(); render(); } });
+              S.engaged = true; step = 1; render(); ctx.done("tap");
+              say(msg, "ok", "Tapped and pouring.", "The probe opens the keg valve, and gas pushes beer up the down tube and out the beer line. Next: close the cylinder valve to see what happens when the gas runs out.");
             });
           },
           valve() {
-            S.gas = false; render();
-            if (phase === 1) {
-              art.querySelector("#seat").setAttribute("opacity", 1);
-              ctx.done("protect"); markPrediction();
-              say(msg, "ok", "The check ball seats", "Keg pressure tries to push back up the gas line, but the check (Thomas) valve blocks it. The gas system stays clean.");
-              ctx.primary({ label: "Next situation", fn: () => { phase = 2; predicted = null; Object.assign(S, { gas: true, check: true }); cvOff = false; ctx.primary(null); renderCoach(); render(); } });
-            } else {
+            if (step === 1) {
+              S.gas = false; step = -1; render();
+              art.querySelector("#seat").setAttribute("opacity", 1); ctx.done("protect");
+              say(msg, "ok", "The check ball seats.", "Keg pressure tries to push back up the gas line, but the check (Thomas) valve blocks it, so the gas system stays clean.");
+              // a fresh cylinder goes on, then the next action appears
+              setTimeout(() => { S.gas = true; step = 2; render(); art.querySelector("#seat")?.setAttribute("opacity", 1);
+                say(msg, "ok", "The check valve blocked the backflow.", "A fresh cylinder is on. Next: remove the check valve, as if a tech reassembled the coupler without it."); }, 2600);
+            } else if (step === 3) {
+              S.gas = false; step = 4; render();
               requestAnimationFrame(() => requestAnimationFrame(() => { const b = art.querySelector("#backfill"); if (b) b.style.strokeDashoffset = 28; }));
-              ctx.done("back"); markPrediction();
-              say(msg, "bad", "Backflow", "Beer pushes back up the gas line toward the regulator. A clear gas line lets you spot it. Reinstall the correct part, because the beer washer isn't a substitute.");
-              ctx.primary(null);
+              ctx.done("back");
+              say(msg, "bad", "Backflow.", "With no check valve, beer pushes back up the gas line toward the regulator. A clear gas line lets you spot it. Reinstall the correct part: the beer washer isn't a substitute.");
             }
           },
-          check() { cvOff = true; S.check = false; render(); say(msg, "warn", "Check valve removed", "Now close the cylinder valve to simulate the gas running out."); }
+          check() { if (step !== 2) return; cvOff = true; S.check = false; step = 3; render(); say(msg, "warn", "Check valve removed.", "Now close the cylinder valve to cut the gas again."); }
         };
-        const P2 = [null,
-          { t: "The CO₂ runs out", b: "Mid-shift, the cylinder runs empty. The check valve is installed.", q: "What happens in the gas line?", o: [["Beer backs up into the gas line", false], ["Nothing. The check valve blocks it.", true], ["The keg loses all its pressure instantly", false]] },
-          { t: "A missing part", b: "A tech reassembles the coupler without its check valve. Later, the gas runs out again.", q: "What happens this time?", o: [["Beer pushes back up the gas line", true], ["Nothing. The coupler still blocks it.", false], ["The beer pours faster", false]] }];
-        let labs = [];
-        function markPrediction() { const P = P2[phase]; labs.forEach((l, i) => { l.classList.add("locked"); l.querySelector("input").disabled = true; if (P.o[i][1]) l.classList.add("right"); else if (i === predicted) l.classList.add("wrong"); }); }
-        function renderCoach() {
-          coach.innerHTML = ""; labs = [];
-          if (phase === 0) { say(msg, "info", "Situation 1 of 3: Tap the keg.", "The gas is on. Pull the coupler lever down on the drawing."); return; }
-          const P = P2[phase];
-          const fs = h("fieldset", { class: "choices" }, h("legend", { style: "font-size:14.5px;margin-bottom:6px" }, P.q));
-          P.o.forEach(([t], i) => { const inp = h("input", { type: "radio", name: "pr" + phase, value: String(i) }); const l = h("label", { class: "choice", style: "font-size:13.5px;padding:8px 10px;min-height:40px" }, inp, h("span", { class: "mark", "aria-hidden": "true" }), h("span", {}, t)); inp.addEventListener("change", () => { if (predicted == null) { predicted = i; labs.forEach((q) => { q.classList.add("locked"); q.querySelector("input").disabled = true; }); render(); say(msg, "info", `Situation ${phase + 1} of 3: ${P.t}.`, phase === 1 ? "Prediction in. Now close the cylinder valve on the drawing to find out." : "Prediction in. Now remove the check valve on the drawing, then close the cylinder valve."); } }); labs.push(l); fs.append(l); });
-          coach.append(fs);
-          say(msg, "info", `Situation ${phase + 1} of 3: ${P.t}.`, P.b);
-        }
-        art.innerHTML = scene(S, lever, false); renderCoach();
+        art.innerHTML = scene(S, lever, false);
+        say(msg, "info", "", "The gas is on. Pull the coupler lever down to tap the keg.");
         requestAnimationFrame(() => { render(); });
       }
     }],

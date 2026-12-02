@@ -530,3 +530,50 @@ button { font: inherit; color: inherit; }
 .caption.flash { animation: capglow 1.1s ease-out; }
 @keyframes capglow { 0%, 35% { box-shadow: inset 0 0 0 2px var(--orange); } 100% { box-shadow: inset 0 0 0 2px transparent; } }
 @media (prefers-reduced-motion: reduce) { .caption.flash { animation: none; } }
+
+/* ===== v6: controls sit above the picture ===== */
+.frame-main > .frame-side { border-top: 0 !important; border-bottom: 1px solid var(--line); }
+.dnd-frame .tray { border-top: 0 !important; border-bottom: 1px solid var(--line); background: #f7f9fd; }
+/* draggable items read as cards you can pick up */
+.tok { box-shadow: 0 1px 0 rgba(20,36,77,.06), 0 3px 8px rgba(20,36,77,.10); border-color: #b9c7de; transition: transform .12s, box-shadow .12s, border-color .12s; }
+.tok:hover:not(.spare) { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(20,36,77,.16); border-color: var(--navy); }
+.tok .grip { flex: none; width: 8px; height: 18px; margin-right: -2px; background: radial-gradient(circle, #8a9ab6 1.3px, transparent 1.6px) 0 0 / 4px 4.5px; opacity: .9; }
+.zone .tok .grip { display: none; }
+.tok.spare .grip { opacity: .3; }
+/* empty drop spots invite a drop */
+.zone:not(.filled) { animation: zoneInvite 2.4s ease-in-out infinite; }
+.zone:not(.filled):not([class*="zl-"]) .zl::after { content: " · drop here"; font-weight: 600; color: var(--muted); }
+.zone[class*="zl-"]:not(.filled) .zl::after { content: " · drop here"; font-weight: 600; color: var(--muted); }
+.zone.ready, .zone.over { animation: none; }
+@keyframes zoneInvite { 0%, 100% { border-color: var(--blue); background: rgba(47,116,208,.06); } 50% { border-color: var(--orange); background: rgba(255,122,46,.12); } }
+@media (prefers-reduced-motion: reduce) { .zone:not(.filled) { animation: none; } }
+/* a button inside the message bar (Couplers: next situation) */
+.caption:has(.cap-next) { flex-wrap: wrap; } .caption > div { flex: 1 1 0; min-width: 0; }
+.caption .cap-next { margin-left: auto; flex: none; min-height: 36px; padding: 6px 16px; font-size: 14px; }
+@container app (max-width: 520px) { .caption .cap-next { margin-left: 32px; } }
+.caption .cap-next { align-self: center; }
+/* no hover look on a fresh screen until the pointer moves (stops an answer looking pre-selected) */
+.app.nohover .choice:hover { border-color: var(--line-2); }
+.app.nohover .choice:hover:has(input:checked) { border-color: var(--blue); }
+.app.nohover .tok:hover { transform: none; }
+
+/* controls row first, picture fills the rest */
+.frame-main { grid-template-rows: auto minmax(0, 1fr) !important; }
+.frame-main:has(> .frame-side:empty) { grid-template-rows: minmax(0, 1fr) !important; }
+.dnd-frame .dnd { grid-template-rows: auto minmax(0, 1fr) !important; }
+@container app (max-width: 760px) { .frame-main:has(.choices) { grid-template-rows: auto minmax(0, 1fr) !important; } }
+.frame-side { align-content: start; }
+
+.frame-side .rtable .rrow small { display: inline !important; }
+
+/* ===== v7: one layout everywhere — title, words, then the picture ===== */
+.intro, .learn { grid-template-rows: auto minmax(0, 1fr) !important; }
+.qgrid.has-vis { grid-template-rows: auto minmax(150px, 1fr) !important; }
+.qgrid { align-content: start; }
+.step > h2 { margin-top: 2px; }
+.caption .cap-ic { font-weight: 800; }
+.caption.info .cap-ic { background: var(--blue); }
+.knobctl.locked { opacity: .3; cursor: not-allowed !important; } .knobctl.locked .hs-ring, .knobctl.locked .hs-ring2 { display: none; }
+/* text-first everywhere: undo the older narrow-screen "picture first" ordering */
+.learn .visual, .qgrid.has-vis .visual { order: 0 !important; }
+.zone.nolabel .zl { display: none; }

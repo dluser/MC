@@ -90,7 +90,6 @@
     ],
     tryIt: [
       { title: "Inside a standard faucet",
-        lede: "Tap the faucet to take it apart, then tap the numbers to name each part.",
         goals: [{ id: "explode", text: "Take it apart" }, { id: "washers", text: "Find all four washers" }],
         mount(el, ctx) {
           let t = 0; const found = {};
@@ -98,15 +97,16 @@
           const { msg, side } = Guided.UI.tryLayout(el, art);
           const counter = h("div", { class: "say", html: "<b>Washers found: 0 of 4</b>Washers are thin rings. Look for them in the stack." });
           side.append(counter);
-          say(msg, "info", "Start here", "Tap the faucet on the drawing to take it apart.");
+          say(msg, "info", "", "Tap the faucet to take it apart.");
           art.addEventListener("framed", () => draw(true));
           function draw(first) {
             const vb = art.getAttribute("viewBox");
             art.innerHTML = faucetX(t) + (t < 0.05 ? (() => { const q = sc(P([30, 0, 128])); return hotspot("open", q[0], q[1], "Take the faucet apart", { r: 30, hint: "Take it apart" }); })() : "");
             if (vb) art.setAttribute("viewBox", vb);
             art.querySelectorAll(".hsc").forEach((g) => { const n = +g.dataset.hs.slice(1); if (found[n]) g.classList.add("find"); });
-            bindHotspots(art, Object.assign({ open() { home(art, 1000); tween(1100, (e) => { t = e; draw(); }, () => { t = 1; draw(); ctx.done("explode"); say(msg, "ok", "Taken apart", "Twelve parts. Tap any number to name it."); art.querySelector(".hsc")?.focus(); }); } },
+            bindHotspots(art, Object.assign({ open() { home(art, 1000); tween(1100, (e) => { t = e; draw(); }, () => { t = 1; draw(); ctx.done("explode"); say(msg, "ok", "Taken apart: twelve parts.", "Tap the numbers to name each part and find all four washers."); art.querySelector(".hsc")?.focus(); }); } },
               Object.fromEntries([...PARTS.map((p) => p.n), 12].map((n) => ["p" + n, (g) => {
+                if (t < 1) return; // numbers work only once the faucet is apart
                 art.querySelectorAll(".hsc").forEach((x) => x.classList.remove("sel")); g.classList.add("sel");
                 const p = PARTS.find((x) => x.n === n), isW = p && p.washer;
                 say(msg, isW ? "ok" : "info", `${n} · ${NAMES[n]}`, isW ? "That's a washer." : "");
@@ -118,13 +118,12 @@
           requestAnimationFrame(() => requestAnimationFrame(() => { t = 0; draw(); requestAnimationFrame(() => zoomTo(art, ".fx-all", 40, 0)); }));
         } },
       { title: "Sort the trade-offs",
-        lede: "Drag each trait onto the faucet style it describes.",
         goals: [{ id: "sorted", text: "Sort all six traits" }],
         mount(el, ctx) {
           const art = svg(null, wall2(), "Standard and ventless faucets", { interactive: true });
           const T = [["Simpler design", "std"], ["Easier to clean", "std"], ["Holds on to more gunk", "std"], ["Exposes less beer to air", "vent"], ["More difficult to clean", "vent"], ["Prone to leaks", "vent"]];
           let n = 0;
-          const board = dnd({ art, trayLabel: "Traits", say: ctx.say, intro: ["Standard or ventless?", "Six traits, two styles. Drag each trait onto the faucet it describes."],
+          const board = dnd({ art, trayLabel: "Traits", say: ctx.say, intro: ["", "Drag each trait onto the faucet style it describes (or tap a trait, then tap a faucet)."],
             zones: [{ id: "vent", label: "Ventless", multi: true, cls: "multi", x: 3, y: 52, w: 45, h: 45 }, { id: "std", label: "Standard", multi: true, cls: "multi", x: 52, y: 52, w: 45, h: 45 }],
             tokens: Guided.UI.shuffle(T).map(([t, z], i) => ({ id: "t" + i, label: t, zone: z })),
             onResult(t, z, ok) { const msg = board._msg; if (ok) { n++; say(msg, "ok", `${n} of 6 sorted`, n === 6 ? "Standard trades more gunk for easy cleaning. Ventless trades harder cleaning and leaks for less air exposure." : `${t.label}: ${z.label}.`); } else say(msg, "bad", "Not that one", "Ventless means less air but more upkeep. Standard means simpler but gunkier."); },

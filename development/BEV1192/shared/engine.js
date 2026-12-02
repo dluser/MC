@@ -139,8 +139,11 @@
       updateTop();
       requestAnimationFrame(() => { fit(); setTimeout(fit, 60); });
       if (!initial) { const h2 = curEl.querySelector("h2"); if (h2) { h2.tabIndex = -1; h2.focus({ preventScroll: true }); } }
+      // the mouse is still where the Next button was: don't let whatever lands under it look highlighted until it actually moves
+      app.classList.add("nohover"); const wake = () => app.classList.remove("nohover");
+      app.addEventListener("pointermove", wake, { once: true }); app.addEventListener("keydown", wake, { once: true });
     }
-    const kick = (cls, t) => h("div", { class: "kicker " + cls }, h("i", { "aria-hidden": "true" }), t);
+    const kick = (cls, t) => h("span", { class: "vh" }, t + ": ");
     const visual = (art, opt = {}) => { const v = h("div", { class: "visual" }); const n = toNode(art); if (n) v.append(n); if (opt.zoom && n) addZoom(v); return v; };
     // learner-controlled zoom: + / − / reset buttons, drag (or arrow keys) to pan, ctrl/⌘ + wheel or pinch to zoom
     function addZoom(v) {
@@ -196,21 +199,21 @@
         lis.forEach((li) => li.classList.remove("on")); setTimeout(playChecks, 250);
       }, 7000);
       const resume = S.max > 1 ? h("button", { class: "linkish", type: "button", onclick: () => go(S.max) }, "Resume where you left off") : null;
-      const el = h("section", { class: "step" }, kick("", "Overview"), h("h2", {}, L.title), h("div", { class: "intro" },
-        visual(L.hero, { zoom: true }),
+      const heroVis = visual(L.hero, { zoom: true });
+      const el = h("section", { class: "step" }, h("h2", {}, kick("", "Overview"), L.title), h("div", { class: "intro" },
         h("div", { class: "txt" },
           h("div", { class: "txt-a" }, h("p", { class: "hook" }, L.hook), h("div", { class: "flowline", "aria-label": "Lesson path" }, h("span", {}, `Learn (${L.learn.length})`), h("i", {}, "→"), h("span", {}, "Try it"), h("i", {}, "→"), h("span", {}, `Check (${L.checks.length})`)), resume ? h("p", { style: "margin:8px 0 0" }, resume) : null),
-          h("div", { class: "obj" }, h("h3", {}, "You'll be able to"), h("ul", { class: "objlist" }, ...L.objectives.map((o) => h("li", { html: `<svg class="ck" viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="5"/><path class="tick" d="M5 9.4l2.7 2.7L13.2 6.4" pathLength="20"/></svg>` + `<span>${o}</span>` })))))));
+          h("div", { class: "obj" }, h("h3", {}, "You'll be able to"), h("ul", { class: "objlist" }, ...L.objectives.map((o) => h("li", { html: `<svg class="ck" viewBox="0 0 18 18" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="5"/><path class="tick" d="M5 9.4l2.7 2.7L13.2 6.4" pathLength="20"/></svg>` + `<span>${o}</span>` }))))), heroVis));
       el._cleanup = () => clearInterval(loop);
       return el;
     }
 
     function learn(s) {
       const c = s.data; setNext("Continue", true);
-      const el = h("section", { class: "step" }, kick("", `Learn · ${s.i + 1} of ${L.learn.length}`), h("h2", {}, c.title), h("div", { class: "learn" },
-        visual(c.art, { zoom: true }),
+      const el = h("section", { class: "step" }, h("h2", {}, kick("", `Learn ${s.i + 1} of ${L.learn.length}`), c.title), h("div", { class: "learn" },
         h("div", { class: "txt" + (c.aside ? " has-aside" : "") }, h("div", { class: "prose", html: c.html }),
-          c.aside ? h("div", { class: "aside " + (c.aside.type || "") }, h("span", { class: "ic", "aria-hidden": "true" }, c.aside.type === "warn" ? "!" : "i"), h("p", { html: c.aside.html })) : null)));
+          c.aside ? h("div", { class: "aside " + (c.aside.type || "") }, h("span", { class: "ic", "aria-hidden": "true" }, c.aside.type === "warn" ? "!" : "i"), h("p", { html: c.aside.html })) : null),
+        visual(c.art, { zoom: true })));
       if (c.after) setTimeout(() => c.after(el), 30);
       return el;
     }
@@ -235,7 +238,7 @@
         refit: () => requestAnimationFrame(fit)
       };
       const body = h("div", { style: "flex:1;min-height:0;display:flex;flex-direction:column" });
-      const el = h("section", { class: "step" }, kick("k-try", `Try it${L.tryIt.length > 1 ? ` · ${s.i + 1} of ${L.tryIt.length}` : ""}`), h("h2", {}, c.title), c.lede ? h("p", { class: "lede", html: c.lede }) : null, goals.length ? list : null, body);
+      const el = h("section", { class: "step" }, h("h2", {}, kick("", `Try it${L.tryIt.length > 1 ? ` ${s.i + 1} of ${L.tryIt.length}` : ""}`), c.title), goals.length ? list : null, body);
       const cleanup = c.mount(body, ctx);
       el._cleanup = typeof cleanup === "function" ? cleanup : null;
       refresh();
@@ -289,8 +292,8 @@
       inlineBtn.disabled = next.disabled; inlineBtn.addEventListener("click", () => onNext());
       app.classList.add("inline-next");
       const col = h("div", { class: "qcol" }, c.scenario ? h("p", { class: "scenario", html: c.scenario }) : null, fs, h("div", { class: "qact" }, fb, inlineBtn));
-      return h("section", { class: "step" }, h("div", { class: "qhead" }, kick("k-check", `Check · ${n + 1} of ${total}`), dots), h("h2", { class: "vh" }, `Question ${n + 1} of ${total}`),
-        h("div", { class: "qgrid" + (c.art ? " has-vis" : "") }, c.art ? visual(c.art, { zoom: true }) : null, col));
+      return h("section", { class: "step" }, h("h2", { class: "vh" }, `Check: question ${n + 1} of ${total}`),
+        h("div", { class: "qgrid" + (c.art ? " has-vis" : "") }, col, c.art ? visual(c.art, { zoom: true }) : null));
     }
 
     function summary() {
@@ -316,9 +319,9 @@
     // cfg: { ar, art (svg node), zones:[{id,x,y,w,h,label}], tokens:[{id,label,icon,zone}], onResult(tok, zone, ok), trayLabel }
     const scene = h("div", { class: "scene", style: `--ar:${cfg.ar}` });
     scene.append(cfg.art);
-    const main = h("div", { class: "dnd" }, h("div", { class: "scene-wrap" }, scene));
+    // the tray sits above the picture, right under the message bar
     const tray = h("div", { class: "tray", role: "group", "aria-label": cfg.trayLabel || "Items to place" }, h("div", { class: "tl" }, cfg.trayLabel || "Drag onto the picture"));
-    main.append(tray);
+    const main = h("div", { class: "dnd" }, tray, h("div", { class: "scene-wrap" }, scene));
     const caption = h("div", { class: "caption info", role: "status", "aria-live": "polite" });
     const wrap = h("div", { class: "frame dnd-frame" }, caption, main);
     wrap._msg = caption;
@@ -329,7 +332,7 @@
       b._z = z; b.addEventListener("click", () => { if (sel) attempt(sel, b); else cfg.onZone && cfg.onZone(z); }); scene.append(b); return b;
     });
     const tokEls = cfg.tokens.map((t) => {
-      const b = h("button", { class: "tok", type: "button", "aria-pressed": "false", html: `${t.icon || ""}<span>${t.label}</span>` });
+      const b = h("button", { class: "tok", type: "button", "aria-pressed": "false", html: `<span class="grip" aria-hidden="true"></span>${t.icon || ""}<span>${t.label}</span>` });
       b._t = t;
       b.addEventListener("click", () => { if (suppress) { suppress = false; return; } if (sel === b) return clear(); clear(); sel = b; b.setAttribute("aria-pressed", "true"); zoneEls.forEach((z) => !z.classList.contains("filled") && z.classList.add("ready")); cfg.say && cfg.say(`${t.label} selected. Choose where it goes.`); });
       let st = null, ghost = null, over = null;
@@ -380,8 +383,9 @@
     if (opt.legend) vis.append(h("div", { class: "vlegend", "aria-hidden": "true", html: opt.legend }));
     const msg = h("div", { class: "caption info", role: "status", "aria-live": "polite" });
     const side = h("div", { class: "frame-side" });
-    const main = h("div", { class: "frame-main" }, vis, side);
-    el.append(h("div", { class: "frame" }, msg, main)); // feedback sits at the top of the frame, right under the instructions
+    // reading order: message bar → controls (readouts, choices) → picture, so directions and everything to click sit together
+    const main = h("div", { class: "frame-main" }, side, vis);
+    el.append(h("div", { class: "frame" }, msg, main));
     return { vis, msg, side };
   }
   function pop(vis, svg, x, y, html, opt = {}) {
@@ -457,7 +461,7 @@
   const UI = { h, toNode, shuffle, dnd, tryLayout, pop, showTip, say(el, kind, title, body) {
       const cap = el.classList.contains("caption");
       el.className = (cap ? "caption " : "say ") + (kind || "");
-      el.innerHTML = cap ? `<span class="cap-ic" aria-hidden="true">${{ ok: "✓", bad: "!", warn: "!", info: "i" }[kind] || "i"}</span><div><b>${title}</b> ${body || ""}</div>` : `<b>${title}</b>${body || ""}`;
+      el.innerHTML = cap ? `<span class="cap-ic" aria-hidden="true">${{ ok: "✓", bad: "!", warn: "!", info: "→" }[kind] || "→"}</span><div>${title ? `<b>${title}</b> ` : ""}${body || ""}</div>` : `<b>${title}</b>${body || ""}`;
       if (cap) { void el.offsetWidth; el.classList.add("flash"); }
     } };
   window.Guided = { start, UI };

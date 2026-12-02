@@ -1,4 +1,4 @@
-# Draught System Components: guided widgets v5 (BEV 1192)
+# Draught System Components: guided widgets v7 (BEV 1192)
 
 There are seven widgets, one per handout topic, each running **Learn → Try it → Check → Summary**.
 `index.html` is a hub for you (previews, embed codes, design rationale). It isn't meant for learners.
